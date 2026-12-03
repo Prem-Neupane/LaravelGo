@@ -1,0 +1,8 @@
+.env
+.git
+.github
+node_modules
+public/hot
+public/build
+storage/framework/air
+storage/framework/air-queue

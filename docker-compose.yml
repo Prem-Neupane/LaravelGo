@@ -1,0 +1,65 @@
+services:
+    mysql:
+        image: mysql:8.4
+        environment:
+            MYSQL_DATABASE: ${MYSQL_DATABASE:-laravel}
+            MYSQL_USER: ${MYSQL_USER:-laravel}
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD:-laravel}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+        volumes:
+            - mysql-data:/var/lib/mysql
+        healthcheck:
+            test: ['CMD-SHELL', 'mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD']
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    redis:
+        image: redis:7-alpine
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    app:
+        build:
+            context: .
+        environment:
+            APP_ENV: ${APP_ENV:-production}
+            APP_DEBUG: ${APP_DEBUG:-false}
+            APP_KEY: ${APP_KEY:?APP_KEY is required}
+            APP_URL: ${APP_URL:-http://localhost:8000}
+            DATABASE_URL: mysql://${MYSQL_USER:-laravel}:${MYSQL_PASSWORD:-laravel}@mysql:3306/${MYSQL_DATABASE:-laravel}
+            REDIS_URL: redis://redis:6379
+            INERTIA_SSR: ${INERTIA_SSR:-false}
+        depends_on:
+            mysql:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        ports:
+            - '${APP_PORT:-8000}:8000'
+        healthcheck:
+            test: ['CMD', 'wget', '--spider', '--quiet', 'http://localhost:8000/up']
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    queue:
+        build:
+            context: .
+        entrypoint: ['/app/laravel-go', 'queue:work']
+        environment:
+            APP_ENV: ${APP_ENV:-production}
+            APP_KEY: ${APP_KEY:?APP_KEY is required}
+            DATABASE_URL: mysql://${MYSQL_USER:-laravel}:${MYSQL_PASSWORD:-laravel}@mysql:3306/${MYSQL_DATABASE:-laravel}
+            REDIS_URL: redis://redis:6379
+        depends_on:
+            mysql:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+
+volumes:
+    mysql-data:

@@ -12,6 +12,23 @@ permissions:
 jobs:
     verify:
         runs-on: ubuntu-24.04
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_DATABASE: laravel_go_test
+                    MYSQL_USER: laravel
+                    MYSQL_PASSWORD: laravel
+                    MYSQL_ROOT_PASSWORD: root
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
+                    --health-interval=5s
+                    --health-timeout=5s
+                    --health-retries=20
+        env:
+            DATABASE_URL: mysql://laravel:laravel@127.0.0.1:3306/laravel_go_test
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-go@v5
@@ -62,8 +79,8 @@ jobs:
               with:
                   context: .
                   file: Dockerfile
-                  push: true
-                  tags: ${{ steps.meta.outputs.tags }}
+                  load: true
+                  tags: ${{ vars.DOCKERHUB_IMAGE }}:sha-${{ github.sha }}
                   labels: ${{ steps.meta.outputs.labels }}
                   cache-from: type=gha
                   cache-to: type=gha,mode=max
@@ -74,3 +91,11 @@ jobs:
                   exit-code: '1'
                   ignore-unfixed: true
                   severity: CRITICAL,HIGH
+            - name: Push verified image tags
+              env:
+                  TAGS: ${{ steps.meta.outputs.tags }}
+              run: |
+                  while IFS= read -r tag; do
+                      docker tag "${{ vars.DOCKERHUB_IMAGE }}:sha-${{ github.sha }}" "$tag"
+                      docker push "$tag"
+                  done <<< "$TAGS"

@@ -2,9 +2,9 @@ services:
     mysql:
         image: mysql:8.4
         environment:
-            MYSQL_DATABASE: ${MYSQL_DATABASE:-laravel}
-            MYSQL_USER: ${MYSQL_USER:-laravel}
-            MYSQL_PASSWORD: ${MYSQL_PASSWORD:-laravel}
+            MYSQL_DATABASE: ${MYSQL_DATABASE:?MYSQL_DATABASE is required}
+            MYSQL_USER: ${MYSQL_USER:?MYSQL_USER is required}
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is required}
             MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
         volumes:
             - mysql-data:/var/lib/mysql
@@ -22,6 +22,21 @@ services:
             timeout: 5s
             retries: 20
 
+    migrate:
+        build:
+            context: .
+        entrypoint: ['/app/laravel-go', 'migrate', '--force']
+        environment:
+            APP_ENV: ${APP_ENV:-production}
+            APP_DEBUG: ${APP_DEBUG:-false}
+            APP_KEY: ${APP_KEY:?APP_KEY is required}
+            SERVER_HOST: 0.0.0.0
+            DATABASE_URL: mysql://${MYSQL_USER:?MYSQL_USER is required}:${MYSQL_PASSWORD_URLENCODED:?MYSQL_PASSWORD_URLENCODED is required}@mysql:3306/${MYSQL_DATABASE:?MYSQL_DATABASE is required}
+            REDIS_URL: redis://redis:6379
+        depends_on:
+            mysql:
+                condition: service_healthy
+
     app:
         build:
             context: .
@@ -30,12 +45,13 @@ services:
             APP_DEBUG: ${APP_DEBUG:-false}
             APP_KEY: ${APP_KEY:?APP_KEY is required}
             APP_URL: ${APP_URL:-http://localhost:8000}
-            DATABASE_URL: mysql://${MYSQL_USER:-laravel}:${MYSQL_PASSWORD:-laravel}@mysql:3306/${MYSQL_DATABASE:-laravel}
+            SERVER_HOST: 0.0.0.0
+            DATABASE_URL: mysql://${MYSQL_USER:?MYSQL_USER is required}:${MYSQL_PASSWORD_URLENCODED:?MYSQL_PASSWORD_URLENCODED is required}@mysql:3306/${MYSQL_DATABASE:?MYSQL_DATABASE is required}
             REDIS_URL: redis://redis:6379
             INERTIA_SSR: ${INERTIA_SSR:-false}
         depends_on:
-            mysql:
-                condition: service_healthy
+            migrate:
+                condition: service_completed_successfully
             redis:
                 condition: service_healthy
         ports:
@@ -53,11 +69,12 @@ services:
         environment:
             APP_ENV: ${APP_ENV:-production}
             APP_KEY: ${APP_KEY:?APP_KEY is required}
-            DATABASE_URL: mysql://${MYSQL_USER:-laravel}:${MYSQL_PASSWORD:-laravel}@mysql:3306/${MYSQL_DATABASE:-laravel}
+            SERVER_HOST: 0.0.0.0
+            DATABASE_URL: mysql://${MYSQL_USER:?MYSQL_USER is required}:${MYSQL_PASSWORD_URLENCODED:?MYSQL_PASSWORD_URLENCODED is required}@mysql:3306/${MYSQL_DATABASE:?MYSQL_DATABASE is required}
             REDIS_URL: redis://redis:6379
         depends_on:
-            mysql:
-                condition: service_healthy
+            migrate:
+                condition: service_completed_successfully
             redis:
                 condition: service_healthy
 

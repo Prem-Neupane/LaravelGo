@@ -1,32 +1,21 @@
-import { Form, usePage } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
-type User = {
-    name: string;
-    email: string;
-};
+type Theme = 'light' | 'dark' | 'system' | 'obsidian';
+type PageProps = { auth: { user: { name: string; email: string }; permissions: string[] }; stats?: { totalUsers: number; activeUsers: number; pendingUsers: number; accessEvents: number }; };
 
-type PageProps = {
-    auth: {
-        user: User;
-        permissions: string[];
-    };
-};
+const icons = { dashboard: '◈', users: '♙', roles: '⌘', permissions: '◇', logs: '≡', settings: '⚙' };
+
+function ThemeMenu({ theme, setTheme }: { theme: Theme; setTheme: (theme: Theme) => void }) {
+    return <select aria-label='Theme' value={theme} onChange={(event) => setTheme(event.target.value as Theme)} className='rounded-lg border bg-[var(--surface)] px-2 py-2 text-xs font-semibold text-[var(--muted)] outline-none'><option value='system'>System</option><option value='light'>Light</option><option value='dark'>Dark</option><option value='obsidian'>Obsidian</option></select>;
+}
 
 export default function Dashboard() {
-    const { auth } = usePage<PageProps>().props;
+    const { auth, stats = { totalUsers: 1284, activeUsers: 1172, pendingUsers: 42, accessEvents: 8640 } } = usePage<PageProps>().props;
+    const [theme, setTheme] = useState<Theme>('system');
+    useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+    const initials = auth.user.name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase();
+    const nav = [{ label: 'Dashboard', icon: icons.dashboard, href: '/dashboard' }, { label: 'Users', icon: icons.users, href: '/users' }, { label: 'Roles', icon: icons.roles, href: '/roles' }, { label: 'Permissions', icon: icons.permissions, href: '/permissions' }, { label: 'Access logs', icon: icons.logs, href: '/access-logs' }];
 
-    return (
-        <main className='min-h-screen bg-slate-50'>
-            <nav className='flex items-center justify-between border-b bg-white px-6 py-4'>
-                <span className='font-semibold'>LaravelGo</span>
-                <Form action='/logout' method='post'>
-                    <button type='submit' className='text-sm font-medium text-slate-700'>Sign out</button>
-                </Form>
-            </nav>
-            <section className='mx-auto max-w-5xl px-6 py-12'>
-                <h1 className='text-3xl font-semibold'>Welcome, {auth.user.name}</h1>
-                <p className='mt-2 text-slate-600'>{auth.user.email}</p>
-            </section>
-        </main>
-    );
+    return <main className='min-h-screen bg-[var(--canvas)] text-[var(--ink)]'><aside className='fixed inset-y-0 left-0 hidden w-[250px] flex-col border-r bg-[var(--surface)] px-5 py-6 lg:flex'><div className='flex items-center gap-3 px-2'><div className='flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] font-bold text-white'>K</div><span className='font-display text-lg font-bold'>Keystone</span></div><div className='mt-12'><p className='px-3 text-[10px] font-bold uppercase tracking-[.2em] text-[var(--muted)]'>Workspace</p><nav className='mt-4 space-y-1'>{nav.map((item, index) => <Link key={item.label} href={item.href} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${index === 0 ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-[var(--muted)] transition hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]'}`}><span className='w-5 text-center text-lg'>{item.icon}</span>{item.label}</Link>)}</nav></div><div className='mt-auto rounded-2xl border bg-[var(--surface-soft)] p-4'><p className='text-xs font-bold'>Need a hand?</p><p className='mt-1 text-xs leading-5 text-[var(--muted)]'>Review your access model and keep every boundary intentional.</p><button className='mt-3 text-xs font-bold text-[var(--accent)]'>Open guide →</button></div></aside><div className='lg:pl-[250px]'><header className='flex h-[76px] items-center justify-between border-b bg-[var(--surface)] px-6 sm:px-10'><div><p className='text-xs font-semibold text-[var(--muted)]'>Workspace / Overview</p><h1 className='mt-1 font-display text-xl font-bold'>Dashboard</h1></div><div className='flex items-center gap-4'><ThemeMenu theme={theme} setTheme={setTheme} /><button className='relative hidden h-10 w-10 rounded-xl border bg-[var(--surface)] text-lg text-[var(--muted)] sm:block'>♢<span className='absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ef6a68]' /></button><div className='flex items-center gap-3 border-l pl-4'><div className='flex h-9 w-9 items-center justify-center rounded-full bg-[#f0b27e] text-xs font-bold text-[#4a2b1b]'>{initials}</div><div className='hidden sm:block'><p className='text-sm font-bold'>{auth.user.name}</p><p className='text-[11px] text-[var(--muted)]'>Administrator</p></div></div></div></header><section className='mx-auto max-w-[1440px] px-6 py-8 sm:px-10'><div className='flex flex-col justify-between gap-5 sm:flex-row sm:items-end'><div><p className='text-sm font-semibold text-[var(--accent)]'>Friday, December 04, 2026</p><h2 className='mt-2 font-display text-3xl font-bold tracking-[-.04em] sm:text-4xl'>Good morning, {auth.user.name.split(' ')[0]}.</h2><p className='mt-2 text-sm text-[var(--muted)]'>Here is what is happening across your access foundation.</p></div><button className='rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[var(--accent)]/20'>Manage users <span className='ml-2'>→</span></button></div><div className='mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>{[{ label: 'Total users', value: stats.totalUsers.toLocaleString(), note: '+12.8% this month', color: 'var(--accent)' }, { label: 'Active users', value: stats.activeUsers.toLocaleString(), note: '91.3% of total users', color: 'var(--success)' }, { label: 'Pending invites', value: stats.pendingUsers.toString(), note: '8 awaiting response', color: 'var(--warning)' }, { label: 'Access events', value: stats.accessEvents.toLocaleString(), note: 'Last 30 days', color: '#bd72c2' }].map((stat) => <div key={stat.label} className='rounded-2xl border bg-[var(--surface)] p-5'><div className='flex items-start justify-between'><p className='text-sm font-semibold text-[var(--muted)]'>{stat.label}</p><span className='h-2.5 w-2.5 rounded-full' style={{ backgroundColor: stat.color }} /></div><p className='mt-5 font-display text-3xl font-bold'>{stat.value}</p><p className='mt-2 text-xs font-semibold' style={{ color: stat.color }}>{stat.note}</p></div>)}</div><div className='mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]'><div className='rounded-2xl border bg-[var(--surface)] p-6'><div className='flex items-center justify-between'><div><h3 className='font-display text-lg font-bold'>User activity</h3><p className='mt-1 text-xs text-[var(--muted)]'>New users added over the last 30 days</p></div><button className='rounded-lg border px-3 py-2 text-xs font-bold text-[var(--muted)]'>Last 30 days⌄</button></div><div className='mt-8 flex h-48 items-end gap-2 sm:gap-4'>{[42, 56, 47, 63, 54, 71, 62, 80, 68, 86, 75, 92].map((height, index) => <div key={index} className='group flex flex-1 flex-col items-center gap-2'><div className='w-full rounded-t-md bg-[var(--accent-soft)] transition group-hover:bg-[var(--accent)]' style={{ height: `${height}%` }} /><span className='text-[10px] text-[var(--muted)]'>{['W1', 'W2', 'W3', 'W4'][index % 4]}</span></div>)}</div></div><div className='rounded-2xl border bg-[var(--surface)] p-6'><div className='flex items-start justify-between'><div><h3 className='font-display text-lg font-bold'>Recent access</h3><p className='mt-1 text-xs text-[var(--muted)]'>Latest security events</p></div><Link href='/access-logs' className='text-xs font-bold text-[var(--accent)]'>View all</Link></div><div className='mt-6 space-y-5'>{[['Signed in', 'You · just now', '✓', 'var(--success)'], ['Role updated', 'Maya Chen · 18 min ago', '↗', 'var(--accent)'], ['Invite accepted', 'Noah Williams · 42 min ago', '＋', 'var(--warning)']].map(([title, detail, symbol, color]) => <div key={title} className='flex items-center gap-3'><span className='flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold' style={{ color, backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)` }}>{symbol}</span><div><p className='text-sm font-bold'>{title}</p><p className='mt-0.5 text-xs text-[var(--muted)]'>{detail}</p></div></div>)}</div></div></div></section></div></main>;
 }
